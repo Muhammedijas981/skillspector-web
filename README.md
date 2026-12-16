@@ -1,20 +1,29 @@
 # SkillSpector Web
 
-A local-first web interface and single-container Docker service powered by [**NVIDIA SkillSpector**](https://github.com/NVIDIA/skillspector) that lets you drag and drop AI agent skill archives (`.zip`) or manifests (`SKILL.md` / `.md`) to scan for security vulnerabilities before installation.
+A simple, local-first drag-and-drop web UI built purely to make [**NVIDIA SkillSpector**](https://github.com/NVIDIA/skillspector) easier to use for scanning AI agent skill archives (`.zip`) and manifests (`SKILL.md` / `.md`) before installation—nothing more.
 
-> **Disclaimer:** This repository is a lightweight web UI and FastAPI wrapper built on top of the open-source NVIDIA SkillSpector engine. It is not an official NVIDIA product.
+This project was originally built for personal day-to-day use by [**Ijas**](https://ijas.vercel.app) and is open-sourced in case others find a quick browser wrapper helpful.
+
+- **Live Web App:** [skillspector-web.onrender.com](https://skillspector-web.onrender.com)
+- **Source Repository:** [github.com/Muhammedijas981/skillspector-web](https://github.com/Muhammedijas981/skillspector-web)
+- **Built by:** [Ijas (`ijas.vercel.app`)](https://ijas.vercel.app)
+
+> **Disclaimer:** This repository is an independent, lightweight web wrapper around the open-source NVIDIA SkillSpector engine. It is not an official NVIDIA product.
 
 ---
 
-## Credits & Attribution
+## Credits & Official NVIDIA Documentation
 
-All core security analysis, LangGraph orchestration, static/behavioral analyzers, YARA signatures, and risk-scoring logic in this application are created and maintained by **NVIDIA Corporation and the NVIDIA SkillSpector team**:
+Full credit for all security analysis, LangGraph orchestration, static/behavioral AST and taint analyzers, YARA signatures, and risk scoring goes entirely to **NVIDIA Corporation and the NVIDIA SkillSpector team**.
 
-- **Upstream Repository:** [NVIDIA/skillspector](https://github.com/NVIDIA/skillspector) (Apache-2.0 License)
-- **Scanning Guide:** [NVIDIA Docs — Scanning Agent Skills](https://docs.nvidia.com/skills/scanning-agent-skills)
-- **Verified Skills Catalog:** [NVIDIA/skills](https://github.com/NVIDIA/skills)
+Official NVIDIA resources and documentation:
 
-Huge credit and thanks to the NVIDIA team for open-sourcing SkillSpector and making pre-install agent skill auditing accessible to the community.
+- **Official SkillSpector Repository:** [github.com/NVIDIA/skillspector](https://github.com/NVIDIA/skillspector)
+- **Official Scanning Guide:** [docs.nvidia.com/skills/scanning-agent-skills](https://docs.nvidia.com/skills/scanning-agent-skills)
+- **Official Verified Skills Documentation:** [docs.nvidia.com/skills/](https://docs.nvidia.com/skills/)
+- **Official NVIDIA Skills Catalog:** [github.com/NVIDIA/skills](https://github.com/NVIDIA/skills)
+- **Upstream Security Policy:** [NVIDIA/skillspector/SECURITY.md](https://github.com/NVIDIA/skillspector/blob/main/SECURITY.md)
+- **Upstream License (Apache-2.0):** [NVIDIA/skillspector/LICENSE](https://github.com/NVIDIA/skillspector/blob/main/LICENSE)
 
 ---
 
@@ -25,7 +34,6 @@ Huge credit and thanks to the NVIDIA team for open-sourcing SkillSpector and mak
 - **In-Process LangGraph Integration:** Calls `skillspector.graph.invoke(...)` directly in Python (`app.py`) rather than shelling out to a subprocess.
 - **Actionable Triage View:** Displays overall risk score (`0–100`), severity badge (`LOW` / `MEDIUM` / `HIGH` / `CRITICAL`), recommendation (`SAFE`, `CAUTION`, `DO_NOT_INSTALL`), severity filter pills, per-finding rule ID, category, file/line location, code snippet, remediation guidance, and a collapsible raw JSON report viewer.
 - **Isolated & Non-Root Execution:** Sanitizes uploaded filenames, enforces a `100 MiB` upload cap, isolates each upload in a temporary directory cleaned immediately after scanning, and runs inside Docker as an unprivileged user (`scanner`, UID `1000`).
-- **Cloud-Ready Packaging:** Single `Dockerfile` supporting dynamic `$PORT` binding for seamless deployment as a Docker Web Service on Render.
 
 ---
 
@@ -83,6 +91,26 @@ When running in offline static mode (`use_llm=false`), SkillSpector runs its det
 
 ---
 
+## Screenshots & Sample Scan Results
+
+Below are sample scan results captured from the running web UI using synthetic test fixtures:
+
+### High/Critical Risk Scan (`100/100` — `DO NOT INSTALL`)
+
+![SkillSpector Web critical risk scan overview](static/assets/scan-overview-critical.png)
+
+### Detailed Finding Cards (Prompt Injection & Data Exfiltration)
+
+![Prompt injection finding card](static/assets/finding-prompt-injection.png)
+
+![Data exfiltration finding card](static/assets/finding-data-exfiltration.png)
+
+### Low-Risk Scan (`12/100` — `LOW`)
+
+![Low risk scan result](static/assets/scan-low-risk.png)
+
+---
+
 ## Project Structure
 
 ```text
@@ -91,7 +119,12 @@ skillspector-web/
 ├── README.md
 ├── app.py
 └── static/
-    └── index.html
+    ├── index.html
+    └── assets/
+        ├── finding-data-exfiltration.png
+        ├── finding-prompt-injection.png
+        ├── scan-low-risk.png
+        └── scan-overview-critical.png
 ```
 
 ---
@@ -196,18 +229,6 @@ curl -X POST \
 **Error Responses:**
 - `400 Bad Request`: Unsupported extension (must end with `.zip` or `.md`) or upload exceeds `100 MiB`.
 - `500 Internal Server Error`: Corrupt archive or unexpected SkillSpector execution failure.
-
----
-
-## Deploying on Render
-
-Render natively builds and runs custom Docker containers (including native C/YARA extensions), whereas serverless platforms like Vercel and Netlify do not natively run custom Docker containers for full Python/YARA workloads.
-
-1. Push `Dockerfile`, `app.py`, `static/index.html`, and `README.md` to a GitHub, GitLab, or Bitbucket repository (avoid committing `.venv/` or `__pycache__/`).
-2. In the [Render Dashboard](https://dashboard.render.com/), choose **New +** -> **Web Service** and connect your repository.
-3. Select **Docker** as the **Language / Environment**.
-4. Choose an instance size (Starter / 512 MB+ RAM recommended for loading YARA rules and tree-sitter parsers) and click **Create Web Service**.
-5. Render automatically supplies `$PORT`, which the container binds to via `uvicorn app:app --host 0.0.0.0 --port ${PORT}`.
 
 ---
 
