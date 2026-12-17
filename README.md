@@ -1,113 +1,82 @@
 # SkillSpector Web
 
-A simple, local-first drag-and-drop web UI built purely to make [**NVIDIA SkillSpector**](https://github.com/NVIDIA/skillspector) easier to use for scanning AI agent skill archives (`.zip`) and manifests (`SKILL.md` / `.md`) before installation—nothing more.
+A local-first web application and single Docker container powered by [**NVIDIA SkillSpector**](https://github.com/NVIDIA/skillspector) that lets users drag and drop AI agent skill archives (`.zip`) or manifests (`SKILL.md` / `.md`) to scan for security vulnerabilities before installation.
 
-This project was originally built for personal day-to-day use by [**Ijas**](https://ijas.vercel.app) and is open-sourced in case others find a quick browser wrapper helpful.
+Built independently by [**Ijas**](https://ijas.vercel.app) to make NVIDIA SkillSpector quick and convenient to run from a browser, locally or in Docker.
 
 - **Live Web App:** [skillspector-web.onrender.com](https://skillspector-web.onrender.com)
 - **Source Repository:** [github.com/Muhammedijas981/skillspector-web](https://github.com/Muhammedijas981/skillspector-web)
-- **Built by:** [Ijas (`ijas.vercel.app`)](https://ijas.vercel.app)
+- **Author:** [Ijas (`ijas.vercel.app`)](https://ijas.vercel.app)
 
-> **Disclaimer:** This repository is an independent, lightweight web wrapper around the open-source NVIDIA SkillSpector engine. It is not an official NVIDIA product.
+> **Privacy Note:** Uploads are processed in an isolated temporary directory and **deleted immediately after scan** (nothing is saved to disk or any database). For private, proprietary, or sensitive agent skills, **run locally via Docker (`--network none`) instead of uploading to any hosted instance**.
 
 ---
 
 ## Credits & Official NVIDIA Documentation
 
-Full credit for all security analysis, LangGraph orchestration, static/behavioral AST and taint analyzers, YARA signatures, and risk scoring goes entirely to **NVIDIA Corporation and the NVIDIA SkillSpector team**.
+All security analysis, LangGraph orchestration, static/behavioral AST and taint analyzers, YARA signatures, and risk scoring belong entirely to **NVIDIA Corporation and the NVIDIA SkillSpector team**. This repository is an independent web wrapper and is not an official NVIDIA product.
 
-Official NVIDIA resources and documentation:
+Official NVIDIA resources:
 
-- **Official SkillSpector Repository:** [github.com/NVIDIA/skillspector](https://github.com/NVIDIA/skillspector)
+- **SkillSpector Repository:** [github.com/NVIDIA/skillspector](https://github.com/NVIDIA/skillspector)
 - **Official Scanning Guide:** [docs.nvidia.com/skills/scanning-agent-skills](https://docs.nvidia.com/skills/scanning-agent-skills)
-- **Official Verified Skills Documentation:** [docs.nvidia.com/skills/](https://docs.nvidia.com/skills/)
 - **Official NVIDIA Skills Catalog:** [github.com/NVIDIA/skills](https://github.com/NVIDIA/skills)
 - **Upstream Security Policy:** [NVIDIA/skillspector/SECURITY.md](https://github.com/NVIDIA/skillspector/blob/main/SECURITY.md)
 - **Upstream License (Apache-2.0):** [NVIDIA/skillspector/LICENSE](https://github.com/NVIDIA/skillspector/blob/main/LICENSE)
 
 ---
 
-## Key Features
-
-- **Drag-and-Drop & File Browser UI:** Dark-themed, zero-dependency frontend (`static/index.html`) supporting `.zip` archives and `.md` (`SKILL.md`) files.
-- **Fast Offline Static Scanning:** Defaults to `use_llm=false` so scans run deterministically offline without external LLM API keys.
-- **In-Process LangGraph Integration:** Calls `skillspector.graph.invoke(...)` directly in Python (`app.py`) rather than shelling out to a subprocess.
-- **Actionable Triage View:** Displays overall risk score (`0–100`), severity badge (`LOW` / `MEDIUM` / `HIGH` / `CRITICAL`), recommendation (`SAFE`, `CAUTION`, `DO_NOT_INSTALL`), severity filter pills, per-finding rule ID, category, file/line location, code snippet, remediation guidance, and a collapsible raw JSON report viewer.
-- **Isolated & Non-Root Execution:** Sanitizes uploaded filenames, enforces a `100 MiB` upload cap, isolates each upload in a temporary directory cleaned immediately after scanning, and runs inside Docker as an unprivileged user (`scanner`, UID `1000`).
-
----
-
-## Architecture & Implementation
+## Architecture
 
 ```mermaid
 flowchart LR
-    UI["Browser UI (static/index.html)"] -->|"POST /api/scan (multipart file, use_llm=false)"| API["FastAPI Backend (app.py)"]
-    API -->|"Validate .zip/.md & stream <=100 MiB"| TMP["Isolated TemporaryDirectory"]
-    TMP -->|"run_in_threadpool"| GRAPH["NVIDIA SkillSpector (from skillspector import graph)"]
+    UI["Browser UI (static/index.html, zero CDNs)"] -->|"POST /api/scan (file, use_llm=false)"| RL["Per-IP Rate Limiter (5 req/min)"]
+    RL --> VAL["Validate .zip/.md & Stream <=100 MiB"]
+    VAL --> ZIP["Zip Hardening (<=2000 files, <=500 MiB, <=100:1, no traversal/symlinks)"]
+    ZIP --> SEM["Concurrency Semaphore (max 2) & 120s Timeout"]
+    SEM -->|"run_in_threadpool"| GRAPH["NVIDIA SkillSpector (graph.invoke)"]
     subgraph Pipeline ["SkillSpector LangGraph Workflow"]
-        R["resolve_input (zip-slip / size guards)"] --> B["build_context & inspect_dependencies"]
-        B --> A["Parallel Analyzers (Static, AST, Taint, YARA, MCP)"]
-        A --> L["finalize_inspection_ledger & report (JSON)"]
+        R["resolve_input"] --> B["build_context & inspect_dependencies"]
+        B --> A["Static, AST, Taint, YARA & MCP Analyzers"]
+        A --> L["Risk Scoring & JSON Report"]
     end
     GRAPH --> Pipeline
-    Pipeline -->|"cleanup_result / TempDirTracker"| CLEAN["Delete temp artifacts & caches"]
+    Pipeline -->|"finally: cleanup_result / TempDirTracker"| CLEAN["Delete temp dir & caches"]
     Pipeline -->|"filename, risk_score, risk_severity, findings, raw_report"| UI
 ```
 
-### How Each Component Works
+### Design Highlights
 
-1. **Frontend (`static/index.html`)**
-   - Built with vanilla HTML, CSS, and JavaScript (no external JS frameworks or CDN font dependencies, ensuring full offline compatibility).
-   - Sends the selected `.zip` or `.md` file via `fetch('/api/scan', { method: 'POST', body: formData })` with `use_llm` set to `'false'`.
-   - Renders all untrusted scan output (filenames, matched snippets, descriptions, file paths, and raw JSON) strictly via `textContent` DOM nodes to prevent XSS from malicious skill payloads.
-
-2. **FastAPI Backend (`app.py`)**
-   - Serves `static/index.html` at `GET /` and mounts static assets at `/static`.
-   - Validates uploaded filenames at `POST /api/scan` (basename extraction, rejecting anything not ending in `.zip` or `.md` with HTTP `400`).
-   - Streams uploads in `1 MiB` chunks up to `100 MiB` into an isolated `tempfile.TemporaryDirectory()` (with `os.path.realpath` resolution so SkillSpector's strict parent-symlink checks pass across platforms).
-   - Executes `graph.invoke({"input_path": temp_path, "output_format": "json", "use_llm": use_llm})` inside `fastapi.concurrency.run_in_threadpool` so CPU/I/O work never blocks the ASGI event loop.
-   - Uses SkillSpector's `TempDirTracker` callback and `cleanup_result()` inside a `finally` block to guarantee extracted archives and AST caches are cleaned up after every scan (including on error).
-   - Parses `report_body` JSON and returns `{ filename, risk_score, risk_severity, findings, raw_report }`, returning HTTP `500` on unexpected scan errors.
-
-3. **Container Image (`Dockerfile`)**
-   - Base image: `python:3.12-slim-bookworm`.
-   - Installs `git`, `build-essential`, and `ca-certificates` for building/installing upstream dependencies cleanly.
-   - Installs `fastapi`, `uvicorn`, `python-multipart`, and `git+https://github.com/NVIDIA/skillspector.git`.
-   - Switches to non-root user `scanner` (`UID 1000`) and runs `uvicorn app:app --host 0.0.0.0 --port ${PORT}` (defaulting `PORT=8000`).
+- **Frontend (`static/index.html`):** Pure black (`#000000`) & NVIDIA green (`#76b900`) interface using vanilla HTML/CSS/JS with zero external scripts, fonts, or CDNs (works offline). All untrusted scan data is rendered strictly via `textContent` (never `innerHTML`).
+- **Backend (`app.py`):** Hardened FastAPI service streaming uploads in `1 MiB` chunks into an isolated `tempfile.TemporaryDirectory()`, validating archives before extraction, running SkillSpector off the event loop via `run_in_threadpool`, and cleaning temp dirs/caches inside `finally`.
+- **Container (`Dockerfile`):** Non-root `scanner` user (`UID 1000`), pinned dependencies via `requirements.txt`, Python `3.12-slim-bookworm` base, `/healthz` healthcheck, and dynamic `$PORT` support for Render (`8000` default).
 
 ---
 
 ## Security Checks Powered by SkillSpector
 
-When running in offline static mode (`use_llm=false`), SkillSpector runs its deterministic analyzer suite across Markdown instructions, shell scripts, Python/JavaScript/TypeScript code, configs, and nested artifacts:
+In offline static mode (`use_llm=false`), SkillSpector runs deterministic analyzers across Markdown prompts, shell scripts, Python/JS/TS source files, configs, and nested artifacts:
 
-- **Prompt Injection (`P1`–`P9`):** Instruction overrides, hidden directives, whitespace padding, and jailbreak/anti-refusal patterns.
-- **Data Exfiltration (`E1`–`E5`):** Outbound HTTP/cloud uploads, environment variable harvesting, and sensitive file reconnaissance.
-- **Privilege Escalation (`PE1`–`PE5`):** Wildcard permissions, `sudo`/root elevation, and credential/keyring access.
-- **Supply Chain (`SC1`–`SC10`):** Remote download-and-execute (`curl | bash`), obfuscation, unpinned/redirected dependencies, and concealed executables.
-- **Behavioral AST & Taint Tracking (`AST*`, `TT*`):** `exec`/`eval`/`subprocess` sinks, reflective attribute abuse, insecure deserialization, and source-to-sink data flows.
-- **YARA Signatures (`YR1`–`YR4`):** Malware, webshells, cryptominers, and offensive hacktools.
-- **MCP & Agent Hygiene (`LP*`, `TP*`, `AS*`, `SSRF*`):** Over-privileged tool scopes, tool poisoning, agent config snooping, and cloud metadata SSRF.
+- **Prompt Injection (`P1`–`P9`):** Instruction overrides, hidden directives/HTML comments, zero-width/whitespace padding, delimiter spoofing, and jailbreak/anti-refusal patterns.
+- **Data Exfiltration (`E1`–`E5`):** Outbound network uploads, environment variable harvesting, and sensitive file/credential reconnaissance.
+- **Privilege Escalation (`PE1`–`PE5`):** Wildcard permissions, `sudo`/root elevation, and credential/keyring/agent-config access (`AS*`).
+- **Supply Chain (`SC1`–`SC10`):** Remote download-and-execute (`curl | bash`), obfuscation, unpinned/redirected dependencies, and hidden executables.
+- **Behavioral AST & Taint Tracking (`AST*`, `TT*`):** `exec`/`eval`/`subprocess` sinks, unsafe deserialization, reflective calls, and source-to-sink taint flows.
+- **YARA & MCP Hygiene (`YR*`, `LP*`, `TP*`):** Malware/webshell/miner signatures (`YR1`–`YR4`), least-privilege violations, and MCP tool poisoning.
 
 ---
 
-## Screenshots & Sample Scan Results
+## Screenshots
 
-Below are sample scan results captured from the running web UI using synthetic test fixtures:
+Sample scan results from synthetic test fixtures:
 
-### High/Critical Risk Scan (`100/100` — `DO NOT INSTALL`)
+| Overview (`100/100` Critical) | Low Risk (`LOW`) |
+| --- | --- |
+| ![Critical scan overview](static/assets/scan-overview-critical.png) | ![Low risk scan overview](static/assets/scan-low-risk.png) |
 
-![SkillSpector Web critical risk scan overview](static/assets/scan-overview-critical.png)
-
-### Detailed Finding Cards (Prompt Injection & Data Exfiltration)
-
-![Prompt injection finding card](static/assets/finding-prompt-injection.png)
-
-![Data exfiltration finding card](static/assets/finding-data-exfiltration.png)
-
-### Low-Risk Scan (`12/100` — `LOW`)
-
-![Low risk scan result](static/assets/scan-low-risk.png)
+| Prompt Injection Finding (`P2`) | Data Exfiltration Finding (`E2`) |
+| --- | --- |
+| ![Prompt injection finding](static/assets/finding-prompt-injection.png) | ![Data exfiltration finding](static/assets/finding-data-exfiltration.png) |
 
 ---
 
@@ -115,8 +84,10 @@ Below are sample scan results captured from the running web UI using synthetic t
 
 ```text
 skillspector-web/
+├── .gitignore
 ├── Dockerfile
 ├── README.md
+├── requirements.txt
 ├── app.py
 └── static/
     ├── index.html
@@ -129,29 +100,55 @@ skillspector-web/
 
 ---
 
-## Quick Start (Local)
+## Running Locally
 
-### Option 1: Docker (Recommended)
+### Option 1: Hardened Docker (Recommended for Private Skills)
 
-Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine).
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) or Docker Engine.
 
 ```bash
 # Build the image
 docker build -t skillspector-web .
 
-# Run locally on http://localhost:8000
-docker run --rm -p 8000:8000 skillspector-web
+# Hardened localhost web UI (immutable rootfs, temp-only /tmp, zero Linux capabilities)
+docker run --rm -p 127.0.0.1:8000:8000 \
+  --read-only \
+  --tmpfs /tmp \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
+  skillspector-web
 ```
 
-Open `http://localhost:8000` in your browser and drag and drop a `.zip` skill archive or `SKILL.md` file.
+Open `http://127.0.0.1:8000` in your browser. Running with `--read-only`, `--tmpfs /tmp`, `--cap-drop ALL`, and `--security-opt no-new-privileges` ensures uploaded skills are analyzed locally inside an ephemeral container with an immutable root filesystem.
 
-### Option 2: Python 3.12 Virtual Environment (Without Docker)
+**Air-gapped mode (`--network none`) for private skills:**
+
+Docker's `--network none` flag disables the container bridge interface (so `-p` port forwarding cannot reach a browser from the host). For strict zero-network isolation on private skills, run the packaged `skillspector` CLI inside the same hardened container with `--network none` and a read-only bind mount:
+
+```bash
+docker run --rm \
+  --read-only \
+  --tmpfs /tmp \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
+  --network none \
+  -v "/path/to/my-skill:/scan:ro" \
+  skillspector-web \
+  skillspector scan /scan --no-llm --format json
+```
+
+> For a quick standard local run with default container flags:
+> ```bash
+> docker run --rm -p 8000:8000 skillspector-web
+> ```
+
+### Option 2: Python 3.12 Virtual Environment
 
 **Windows (PowerShell):**
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install fastapi uvicorn python-multipart "git+https://github.com/NVIDIA/skillspector.git"
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\uvicorn.exe app:app --host 127.0.0.1 --port 8000
 ```
 
@@ -160,30 +157,44 @@ python -m venv .venv
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install fastapi uvicorn python-multipart "git+https://github.com/NVIDIA/skillspector.git"
+pip install -r requirements.txt
 uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Then open `http://127.0.0.1:8000`.
+Open `http://127.0.0.1:8000`.
 
-> **Windows Note:** On enterprise Windows machines managed by Windows Application Control (WDAC), unsigned native wheels (`yara-python`, `ormsgpack`) may be blocked by OS policy. Use **Option 1 (Docker)** or WSL2 in that environment.
+> **Windows Note:** On enterprise Windows hosts with Windows Application Control (WDAC), unsigned native wheels (`yara-python`, `ormsgpack`) may be blocked by OS policy. Use **Option 1 (Docker)** or WSL2 in that environment.
+
+### Deploying to Render
+
+Render natively runs `Dockerfile`-based Web Services and injects `$PORT` automatically. Connect the GitHub repository on Render as a **Docker** Web Service; the container binds `0.0.0.0:${PORT}` and exposes `/healthz` for health checks.
 
 ---
 
 ## API Reference
 
 ### `GET /`
-Serves the single-page web scanner UI (`static/index.html`).
+
+Serves the single-page web UI (`static/index.html`).
+
+### `GET /healthz`
+
+Liveness/readiness endpoint returning:
+
+```json
+{"status": "ok"}
+```
 
 ### `POST /api/scan`
+
 Scans an uploaded `.zip` or `.md` file using SkillSpector.
 
 - **Content-Type:** `multipart/form-data`
 - **Form fields:**
-  - `file` *(required)*: Uploaded `.zip` archive or `.md` file.
-  - `use_llm` *(optional, boolean, default `false`)*: Enables SkillSpector's optional LLM semantic pass when provider credentials are configured in the environment.
+  - `file` *(required)*: `.zip` archive or `.md` (`SKILL.md`) file.
+  - `use_llm` *(optional, boolean, default `false`)*: Static mode is forced/defaulted in the web UI (`false`).
 
-**Example via `curl`:**
+**Example request:**
 
 ```bash
 curl -X POST \
@@ -215,20 +226,42 @@ curl -X POST \
     }
   ],
   "raw_report": {
-    "skill": { "..." : "..." },
+    "skill": {},
     "risk_assessment": {
       "score": 76,
       "severity": "HIGH",
       "recommendation": "DO_NOT_INSTALL"
     },
-    "issues": [ "..." ]
+    "issues": []
   }
 }
 ```
 
-**Error Responses:**
-- `400 Bad Request`: Unsupported extension (must end with `.zip` or `.md`) or upload exceeds `100 MiB`.
-- `500 Internal Server Error`: Corrupt archive or unexpected SkillSpector execution failure.
+**Error Codes:**
+
+| Status Code | Meaning |
+| --- | --- |
+| `400 Bad Request` | Missing filename, unsupported extension (must be `.zip` or `.md`), corrupt/encrypted zip, or zip safety violation (`>2000` files, `>500 MiB` uncompressed, `>100:1` compression ratio, path traversal, absolute path, or symlink). |
+| `413 Content Too Large` | Uploaded file exceeds the `100 MiB` upload cap. |
+| `429 Too Many Requests` | Client exceeded the per-IP rate limit (`5` scans per `60s`). |
+| `504 Gateway Timeout` | Scan exceeded the `120s` execution timeout. |
+| `500 Internal Server Error` | Unexpected server/scanner error (generic message only; details are logged server-side without exposing traces or file contents). |
+
+---
+
+## Operational Limits
+
+| Safeguard | Limit | Enforcement |
+| --- | --- | --- |
+| Supported extensions | `.zip`, `.md` (case-insensitive) | HTTP `400` |
+| Max upload size | `100 MiB` (streamed in `1 MiB` chunks) | HTTP `413` |
+| Max zip entries | `2,000` files | HTTP `400` |
+| Max zip uncompressed size | `500 MiB` | HTTP `400` |
+| Max zip compression ratio | `100:1` (per-entry & aggregate) | HTTP `400` |
+| Zip path & symlink safety | Rejects absolute paths, `..`, symlinks, encrypted entries | HTTP `400` |
+| Rate limit | `5` scans / minute / client IP | HTTP `429` |
+| Concurrency cap | `2` simultaneous scans (`asyncio.Semaphore`) | Queued until slot frees |
+| Scan execution timeout | `120` seconds | HTTP `504` |
 
 ---
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SkillSpector Web — Scan Agent Skills Before Installation</title>
-  <meta name="description" content="Drag-and-drop web scanner and documentation wrapper powered by NVIDIA SkillSpector. Built by Ijas.">
+  <meta name="description" content="Local-first drag-and-drop scanner powered by NVIDIA SkillSpector. Built by Ijas.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2376b900' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -14,14 +14,14 @@
       --bg-card: #161b22;
       --bg-elevated: #1c2128;
       --bg-inset: #080b0f;
-      --bg-header: rgba(0, 0, 0, 0.9);
+      --bg-header: rgba(0, 0, 0, 0.92);
       --border-default: #262b33;
       --border-muted: #1b1f25;
+      --border-dropzone: #3b434e;
       --text-primary: #ffffff;
       --text-secondary: #c2cad3;
       --text-muted: #8b949e;
       --accent: #76b900;
-      --accent-hover: #87d400;
       --accent-soft: rgba(118, 185, 0, 0.12);
       --accent-border: rgba(118, 185, 0, 0.5);
       --sev-low-text: #7ee787;
@@ -57,7 +57,7 @@
 
     html {
       scroll-behavior: smooth;
-      scroll-padding-top: calc(var(--header-height) + 20px);
+      scroll-padding-top: calc(var(--header-height) + 18px);
     }
 
     html,
@@ -69,7 +69,7 @@
       color: var(--text-primary);
       font-family: var(--font-sans);
       font-size: 15px;
-      line-height: 1.62;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -92,7 +92,6 @@
 
     a:focus-visible,
     button:focus-visible,
-    input:focus-visible,
     summary:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
@@ -108,207 +107,50 @@
       color: var(--text-primary);
     }
 
-    /* Top NVIDIA Docs Header */
+    /* Sticky Header */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 50;
-      height: var(--header-height);
+      min-height: var(--header-height);
       background: var(--bg-header);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border-muted);
     }
 
     .topbar-inner {
-      max-width: 1440px;
-      height: 100%;
+      max-width: 1120px;
+      min-height: var(--header-height);
       margin: 0 auto;
-      padding: 0 22px;
-      display: grid;
-      grid-template-columns: auto minmax(160px, 1fr) auto;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .topbar-left {
+      padding: 8px 20px;
       display: flex;
       align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .mobile-nav-btn {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-default);
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      cursor: pointer;
-      flex-shrink: 0;
+      justify-content: space-between;
+      gap: 14px;
     }
 
     .brand-link {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
       color: var(--text-primary);
       text-decoration: none;
       font-weight: 700;
-      font-size: 1rem;
-      letter-spacing: -0.01em;
+      font-size: 1.05rem;
+      letter-spacing: -0.015em;
       white-space: nowrap;
     }
 
     .brand-link:hover {
-      color: var(--text-primary);
-      text-decoration: none;
-    }
-
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      background: var(--bg-surface);
-      border: 1px solid var(--accent);
-      color: var(--text-primary);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .nvidia-powered {
-      margin-top: 14px;
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 10px;
-      font-size: 0.86rem;
-      color: var(--text-muted);
-    }
-
-    .nvidia-logo-svg {
-      display: inline-block;
-      height: 15px;
-      width: auto;
-      vertical-align: middle;
-    }
-
-    .ijas-badge-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text-primary);
-      text-decoration: none;
-      font-weight: 500;
-    }
-
-    .ijas-badge-link:hover {
       color: var(--accent);
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    }
-
-    .brand-sep {
-      width: 1px;
-      height: 18px;
-      background: var(--border-default);
-    }
-
-    .brand-sub {
-      color: var(--text-primary);
-      font-weight: 600;
-      font-size: 0.94rem;
-    }
-
-    /* Search / Quick Jump Input (matches NVIDIA Docs top search bar) */
-    .search-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 380px;
-      justify-self: center;
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-muted);
-      pointer-events: none;
-    }
-
-    .search-input {
-      width: 100%;
-      height: 36px;
-      padding: 0 14px 0 36px;
-      border-radius: 999px;
-      border: 1px solid var(--border-default);
-      background: var(--bg-inset);
-      color: var(--text-primary);
-      font-family: inherit;
-      font-size: 0.86rem;
-      transition: border-color 140ms ease;
-    }
-
-    .search-input::placeholder {
-      color: var(--text-muted);
-    }
-
-    .search-input:focus {
-      border-color: var(--accent);
-    }
-
-    .search-dropdown {
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0;
-      right: 0;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-md);
-      padding: 6px;
-      z-index: 60;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
-    }
-
-    .search-item {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 8px 10px;
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.85rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .search-item:hover {
-      background: var(--accent-soft);
-      color: var(--text-primary);
-    }
-
-    .search-item-tag {
-      font-size: 0.74rem;
-      color: var(--accent);
-      font-weight: 600;
+      text-decoration: none;
     }
 
     .topbar-right {
       display: flex;
       align-items: center;
       justify-content: flex-end;
+      flex-wrap: wrap;
       gap: 10px;
-      min-width: 0;
     }
 
     .view-tabs {
@@ -326,9 +168,9 @@
       background: transparent;
       color: var(--text-secondary);
       font-family: inherit;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 600;
-      padding: 5px 12px;
+      padding: 5px 14px;
       border-radius: 999px;
       cursor: pointer;
       transition: background-color 140ms ease, color 140ms ease;
@@ -346,7 +188,7 @@
     .repo-badge {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       padding: 5px 11px;
       border-radius: 999px;
       border: 1px solid var(--border-default);
@@ -365,102 +207,70 @@
       text-decoration: none;
     }
 
-    /* Main Workspace Shell */
+    /* Main Workspace */
     .page-body {
       flex: 1 0 auto;
       width: 100%;
     }
 
-    /* ========================================
-       VIEW 1: SEPARATED SCANNER WORKSPACE
-       ======================================== */
-    .scanner-view {
-      max-width: 920px;
+    .view-container {
+      max-width: 900px;
       margin: 0 auto;
-      padding: 38px 20px 56px;
+      padding: 34px 20px 56px;
     }
 
-    .scanner-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 24px;
+    .hero-head {
+      margin-bottom: 18px;
     }
 
-    .section-kicker {
-      margin: 0 0 6px;
-      font-size: 0.84rem;
-      font-weight: 650;
-      color: var(--accent);
-    }
-
-    .scanner-title {
+    .hero-title {
       margin: 0;
-      font-size: 2rem;
+      font-size: 1.85rem;
       font-weight: 700;
       letter-spacing: -0.025em;
-      line-height: 1.18;
+      line-height: 1.25;
       color: var(--text-primary);
-    }
-
-    .scanner-lead {
-      margin: 10px 0 0;
-      color: var(--text-secondary);
-      font-size: 0.96rem;
-      max-width: 64ch;
-    }
-
-    .head-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
-    .mode-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
+    .nvidia-logo-svg {
+      display: inline-block;
+      height: 22px;
+      width: auto;
+      vertical-align: middle;
+    }
+
+    .hero-subtitle {
+      margin: 10px 0 0;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      max-width: 72ch;
+    }
+
+    /* Always-visible Static Mode Notice Banner */
+    .notice-banner {
+      margin: 18px 0 22px;
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
       background: var(--bg-surface);
       border: 1px solid var(--border-default);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.88rem;
       color: var(--text-secondary);
-      font-size: 0.82rem;
-      font-weight: 500;
-      white-space: nowrap;
     }
 
-    .mode-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-
-    .btn-docs-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--accent-border);
-      background: var(--accent-soft);
+    .notice-banner svg {
       color: var(--accent);
-      font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 140ms ease, color 140ms ease;
+      flex-shrink: 0;
+      margin-top: 2px;
     }
 
-    .btn-docs-link:hover {
-      background: var(--accent);
-      color: #000000;
-    }
-
+    /* Dropzone */
     .dropzone {
       display: flex;
       flex-direction: column;
@@ -470,7 +280,7 @@
       width: 100%;
       padding: 44px 24px;
       background: var(--bg-canvas);
-      border: 1.5px dashed #3b434e;
+      border: 1.5px dashed var(--border-dropzone);
       border-radius: var(--radius-lg);
       cursor: pointer;
       transition: border-color 160ms ease, background-color 160ms ease;
@@ -502,8 +312,8 @@
       width: 46px;
       height: 46px;
       border-radius: 10px;
-      background: #080b0f;
-      border: 1px solid #3b434e;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-dropzone);
       display: grid;
       place-items: center;
       color: var(--accent);
@@ -625,6 +435,7 @@
       border-color: var(--accent);
     }
 
+    /* Results */
     .results {
       margin-top: 22px;
       display: grid;
@@ -980,184 +791,64 @@
       scrollbar-width: thin;
     }
 
-    /* ========================================
-       VIEW 2: SEPARATED NVIDIA-DOCS SECTION
-       ======================================== */
-    .docs-shell {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 0 22px;
-      display: grid;
-      grid-template-columns: 260px minmax(0, 1fr) 220px;
-      gap: 40px;
-      align-items: start;
-    }
-
-    .sidebar-left {
-      position: sticky;
-      top: var(--header-height);
-      height: calc(100vh - var(--header-height));
-      overflow-y: auto;
-      padding: 26px 14px 36px 0;
-      border-right: 1px solid var(--border-muted);
-      scrollbar-width: thin;
-      scrollbar-color: var(--border-default) transparent;
-    }
-
-    .sidebar-group {
-      margin-bottom: 24px;
-    }
-
-    .sidebar-heading {
-      margin: 0 0 8px;
-      padding: 0 10px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .sidebar-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      gap: 3px;
-    }
-
-    .sidebar-link {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: var(--radius-sm);
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      text-decoration: none;
-      background: transparent;
-      border: none;
-      width: 100%;
-      text-align: left;
-      font-family: inherit;
-      cursor: pointer;
-      transition: background-color 120ms ease, color 120ms ease;
-    }
-
-    .sidebar-link:hover {
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      text-decoration: none;
-    }
-
-    .sidebar-link.is-active {
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-primary);
-      font-weight: 600;
-    }
-
-    .doc-main {
-      min-width: 0;
-      max-width: 780px;
-      padding: 30px 0 72px;
-    }
-
-    .doc-title {
-      margin: 0;
-      font-size: 2.15rem;
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      line-height: 1.18;
-      color: var(--text-primary);
-    }
-
-    .doc-action-bar {
-      margin: 14px 0 24px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 14px;
-      font-size: 0.84rem;
-      color: var(--text-muted);
-    }
-
-    .doc-action-sep {
-      color: var(--border-default);
-    }
-
-    .doc-action-btn {
-      background: transparent;
-      border: none;
-      padding: 0;
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 0.84rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .doc-action-btn:hover {
-      color: var(--accent);
-    }
-
-    .doc-section {
+    /* About View (Single Scrollable Page, No Sidebar, No TOC) */
+    .about-section {
       padding-top: 28px;
       margin-top: 28px;
       border-top: 1px solid var(--border-muted);
     }
 
-    .doc-section.first-section {
+    .about-section:first-child {
       padding-top: 0;
       margin-top: 0;
       border-top: none;
     }
 
-    .doc-section h2 {
+    .about-section h1 {
       margin: 0 0 12px;
-      font-size: 1.38rem;
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .about-section h2 {
+      margin: 0 0 12px;
+      font-size: 1.32rem;
       font-weight: 650;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.015em;
       color: var(--text-primary);
     }
 
-    .doc-section h3 {
-      margin: 20px 0 8px;
-      font-size: 1.04rem;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .doc-section p,
-    .doc-section li {
+    .about-section p,
+    .about-section li {
       color: var(--text-secondary);
-      font-size: 0.95rem;
-      max-width: 70ch;
+      font-size: 0.94rem;
+      max-width: 72ch;
     }
 
-    .doc-section ul,
-    .doc-section ol {
+    .about-section ul {
       padding-left: 20px;
-      margin: 10px 0 16px;
+      margin: 8px 0 14px;
       display: grid;
-      gap: 7px;
+      gap: 6px;
     }
 
-    .doc-grid {
-      margin: 16px 0;
+    .checks-grid {
+      margin: 14px 0;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
 
-    .doc-card {
+    .info-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-default);
       border-radius: var(--radius-md);
-      padding: 15px 16px;
+      padding: 14px 16px;
     }
 
-    .doc-card-title {
+    .info-card-title {
       margin: 0 0 6px;
       font-size: 0.93rem;
       font-weight: 650;
@@ -1168,7 +859,7 @@
       gap: 8px;
     }
 
-    .doc-card-tag {
+    .info-tag {
       font-family: var(--font-mono);
       font-size: 0.74rem;
       font-weight: 600;
@@ -1179,14 +870,14 @@
       border-radius: 999px;
     }
 
-    .doc-card p {
+    .info-card p {
       margin: 0;
       font-size: 0.87rem;
       color: var(--text-secondary);
     }
 
     .table-wrap {
-      margin: 14px 0 18px;
+      margin: 14px 0;
       overflow-x: auto;
       border: 1px solid var(--border-default);
       border-radius: var(--radius-md);
@@ -1221,40 +912,11 @@
       color: var(--text-secondary);
     }
 
-    .code-block {
-      margin: 12px 0 18px;
-      background: var(--bg-inset);
-      border: 1px solid var(--border-default);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-    }
-
-    .code-block-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 14px;
-      border-bottom: 1px solid var(--border-muted);
-      background: var(--bg-surface);
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .code-block pre {
-      margin: 0;
-      padding: 14px;
-      overflow-x: auto;
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      line-height: 1.5;
-      color: var(--text-primary);
-    }
-
     .sample-gallery {
-      margin: 16px 0;
+      margin: 14px 0;
       display: grid;
-      gap: 20px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
     }
 
     .sample-figure {
@@ -1273,62 +935,20 @@
     }
 
     .sample-figure figcaption {
-      padding: 10px 14px;
-      font-size: 0.85rem;
+      padding: 10px 12px;
+      font-size: 0.84rem;
       color: var(--text-secondary);
     }
 
-    .toc-right {
-      position: sticky;
-      top: var(--header-height);
-      padding: 30px 0 32px;
-    }
-
-    .toc-title {
-      margin: 0 0 10px;
-      font-size: 0.8rem;
-      font-weight: 650;
-      color: var(--text-primary);
-    }
-
-    .toc-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      border-left: 1px solid var(--border-muted);
-    }
-
-    .toc-link {
-      display: block;
-      padding: 5px 0 5px 12px;
-      margin-left: -1px;
-      border-left: 2px solid transparent;
-      font-size: 0.83rem;
-      color: var(--text-muted);
-      text-decoration: none;
-      transition: color 120ms ease, border-color 120ms ease;
-    }
-
-    .toc-link:hover {
-      color: var(--text-primary);
-      text-decoration: none;
-    }
-
-    .toc-link.is-active {
-      color: var(--accent);
-      border-left-color: var(--accent);
-      font-weight: 600;
-    }
-
-    /* Persistent Bottom Bar (visible on Main Scanner & Docs screens) */
+    /* Footer */
     .site-footer {
       border-top: 1px solid var(--border-muted);
       background: var(--bg-canvas);
-      padding: 18px 22px;
+      padding: 18px 20px;
     }
 
     .site-footer-inner {
-      max-width: 1440px;
+      max-width: 1120px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -1343,17 +963,10 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px 14px;
+      gap: 8px 12px;
     }
 
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 14px 20px;
-    }
-
-    .footer-icon-link {
+    .footer-engine-link {
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -1362,7 +975,7 @@
       font-weight: 500;
     }
 
-    .footer-icon-link:hover {
+    .footer-engine-link:hover {
       color: var(--accent);
       text-decoration: underline;
       text-underline-offset: 4px;
@@ -1391,76 +1004,28 @@
       }
     }
 
-    @media (max-width: 1160px) {
-      .docs-shell {
-        grid-template-columns: 240px minmax(0, 1fr);
-      }
-
-      .toc-right {
-        display: none;
-      }
-    }
-
     @media (max-width: 900px) {
-      .topbar-inner {
-        grid-template-columns: auto 1fr auto;
-      }
-
       .repo-badge-text {
         display: none;
       }
 
-      .docs-shell {
+      .checks-grid,
+      .sample-gallery {
         grid-template-columns: minmax(0, 1fr);
-        gap: 0;
-      }
-
-      .mobile-nav-btn {
-        display: inline-flex;
-      }
-
-      .sidebar-left {
-        display: none;
-        position: fixed;
-        top: var(--header-height);
-        left: 0;
-        width: 280px;
-        max-width: 86vw;
-        height: calc(100vh - var(--header-height));
-        background: var(--bg-canvas);
-        padding: 20px 16px 32px;
-        border-right: 1px solid var(--border-default);
-        z-index: 60;
-      }
-
-      .sidebar-left.is-open {
-        display: block;
       }
     }
 
-    @media (max-width: 640px) {
-      .topbar-inner {
-        padding: 0 14px;
-        grid-template-columns: 1fr auto;
-      }
-
-      .search-wrap {
-        display: none;
-      }
-
-      .scanner-view,
-      .docs-shell {
+    @media (max-width: 600px) {
+      .topbar-inner,
+      .view-container,
+      .site-footer {
         padding-left: 14px;
         padding-right: 14px;
       }
 
-      .scanner-title,
-      .doc-title {
-        font-size: 1.55rem;
-      }
-
-      .doc-grid {
-        grid-template-columns: minmax(0, 1fr);
+      .hero-title,
+      .about-section h1 {
+        font-size: 1.45rem;
       }
 
       .score-panel {
@@ -1477,32 +1042,12 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="topbar-left">
-        <button type="button" id="mobileNavBtn" class="mobile-nav-btn hidden" aria-label="Toggle documentation menu" aria-expanded="false">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="3" y1="6" x2="21" y2="6"/>
-            <line x1="3" y1="12" x2="21" y2="12"/>
-            <line x1="3" y1="18" x2="21" y2="18"/>
-          </svg>
-        </button>
-        <a href="#scanner" id="brandLink" class="brand-link" title="SkillSpector">
-          <span>SkillSpector</span>
-        </a>
-      </div>
-
-      <div class="search-wrap">
-        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input type="search" id="quickSearchInput" class="search-input" placeholder="Search scanner & docs..." aria-label="Search scanner and documentation">
-        <div id="searchDropdown" class="search-dropdown hidden" role="listbox"></div>
-      </div>
+      <a href="#scanner" id="brandLink" class="brand-link">SkillSpector</a>
 
       <div class="topbar-right">
-        <nav class="view-tabs" aria-label="Primary sections">
+        <nav class="view-tabs" aria-label="Primary views">
           <button type="button" id="tabScanner" class="view-tab is-active" aria-pressed="true">Scanner</button>
-          <button type="button" id="tabDocs" class="view-tab" aria-pressed="false">Documentation</button>
+          <button type="button" id="tabAbout" class="view-tab" aria-pressed="false">About</button>
         </nav>
 
         <a class="repo-badge" href="https://github.com/NVIDIA/skills" target="_blank" rel="noopener noreferrer" aria-label="NVIDIA Verified Skills Catalog on GitHub">
@@ -1512,7 +1057,7 @@
           <span class="repo-badge-text">NVIDIA/skills</span>
         </a>
 
-        <a class="repo-badge" href="https://github.com/Muhammedijas981/skillspector-web" target="_blank" rel="noopener noreferrer" aria-label="Open Muhammedijas981/skillspector-web on GitHub">
+        <a class="repo-badge" href="https://github.com/Muhammedijas981/skillspector-web" target="_blank" rel="noopener noreferrer" aria-label="skillspector-web repository on GitHub">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
           </svg>
@@ -1522,37 +1067,36 @@
     </div>
   </header>
 
-  <div class="page-body">
-    <!-- =====================================================
-         SECTION 1: DEDICATED DRAG-AND-DROP SCANNER WORKSPACE
-         ===================================================== -->
-    <main id="scannerView" class="scanner-view">
-      <div class="scanner-head">
-        <div>
-          <p class="section-kicker">Skill Scanner</p>
-          <h1 class="scanner-title">Scan Agent Skills Before Installation</h1>
-          <p class="scanner-lead">
-            Drop a <code>.zip</code> skill archive or <code>SKILL.md</code> file to run offline static, AST, taint, and YARA checks.
-          </p>
-          <div class="nvidia-powered">
-            <span>Powered by</span>
-            <a href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener noreferrer" aria-label="NVIDIA SkillSpector on GitHub" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;">
-              <svg class="nvidia-logo-svg" viewBox="0 0 585.8 108" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NVIDIA">
-                <path fill="#FFFFFF" d="M578.2,86.6V85h1c0.5,0,1.3,0.1,1.3,0.7s-0.4,0.9-1.1,0.9H578.2 M578.2,87.7h0.7l1.6,2.8h1.7l-1.8-2.9c0.9,0.1,1.6-0.6,1.7-1.5v-0.2c0-1.6-1.1-2-2.9-2h-2.6v6.7h1.5V87.7 M585.8,87.2c0-4-3.1-6.3-6.5-6.3s-6.5,2.3-6.5,6.3s3.1,6.3,6.5,6.3S585.8,91.2,585.8,87.2 M583.9,87.2c0.1,2.5-1.9,4.7-4.4,4.8h-0.2c-2.6,0.1-4.9-2-5-4.6c-0.1-2.6,2-4.9,4.6-5c2.6-0.1,4.9,2,5,4.6C583.9,87.1,583.9,87.1,583.9,87.2z"/>
-                <path fill="#FFFFFF" d="M347.5,20.4v70.9h20V20.4H347.5z M190,20.3v71h20.2V36.2l15.7,0.1c5.2,0,8.8,1.3,11.2,3.9c3.2,3.4,4.4,8.8,4.4,18.8v32.4h19.6V52.1c0-28-17.8-31.8-35.3-31.8C226,20.3,190,20.3,190,20.3z M379.8,20.4v70.9h32.5c17.3,0,23-2.9,29-9.3c4.3-4.5,7.1-14.5,7.1-25.4c0-10-2.3-18.9-6.5-24.4c-7.3-9.9-18-11.8-34-11.8C407.8,20.4,379.8,20.4,379.8,20.4z M399.6,35.8h8.6c12.5,0,20.6,5.6,20.6,20.1s-8.1,20.2-20.6,20.2h-8.6V35.8z M318.7,20.4l-16.7,56.2l-16-56.2h-21.6l22.8,70.9H316l23.1-70.9C339.1,20.4,318.7,20.4,318.7,20.4z M457.7,91.4h20V20.4h-20V91.4z M513.9,20.4l-27.9,70.9h19.7l4.4-12.6h33.1l4.2,12.5h21.5l-28.2-70.8H513.9z M526.8,33.4L539,66.5h-24.6C514.3,66.5,526.8,33.4,526.8,33.4z"/>
-                <path fill="#76B900" d="M60.9,32.2v-9.7c1-0.1,1.9-0.1,2.9-0.1c26.7-0.8,44.2,23,44.2,23S89.1,71.5,68.8,71.5c-2.7,0-5.3-0.4-7.9-1.3V40.7c10.4,1.3,12.5,5.8,18.7,16.2l13.9-11.7c0,0-10.2-13.3-27.2-13.3C64.5,31.9,62.7,32,60.9,32.2 M60.9,0v14.5l2.9-0.2c37.1-1.3,61.3,30.4,61.3,30.4S97.3,78.6,68.4,78.6c-2.5,0-5-0.2-7.5-0.7v9c2,0.2,4.1,0.4,6.2,0.4c26.9,0,46.4-13.8,65.3-30c3.1,2.5,15.9,8.6,18.6,11.2c-17.9,15-59.7,27.1-83.4,27.1c-2.3,0-4.4-0.1-6.6-0.4V108h102.3V0C163.3,0,60.9,0,60.9,0z M60.9,70.3v7.7C36,73.5,29.1,47.6,29.1,47.6s12-13.2,31.8-15.4v8.4h-0.1c-10.4-1.3-18.6,8.5-18.6,8.5S46.9,65.5,60.9,70.3 M16.7,46.5c0,0,14.7-21.8,44.2-24v-7.9C28.2,17.2,0,44.8,0,44.8s16,46.3,60.9,50.5v-8.4C27.9,82.8,16.7,46.5,16.7,46.5z"/>
-              </svg>
-              <span>SkillSpector</span>
-            </a>
-            <span>·</span>
-            <span>Read the <a href="https://docs.nvidia.com/skills/scanning-agent-skills" target="_blank" rel="noopener noreferrer">Official NVIDIA Documentation</a> for full CLI &amp; policy guides.</span>
-          </div>
-        </div>
+  <main class="page-body">
+    <!-- SCANNER VIEW (DEFAULT) -->
+    <section id="scannerView" class="view-container" aria-label="Skill scanner">
+      <div class="hero-head">
+        <h1 class="hero-title">
+          <span>Powered by</span>
+          <svg class="nvidia-logo-svg" viewBox="0 0 585.8 108" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NVIDIA">
+            <path fill="#FFFFFF" d="M578.2,86.6V85h1c0.5,0,1.3,0.1,1.3,0.7s-0.4,0.9-1.1,0.9H578.2 M578.2,87.7h0.7l1.6,2.8h1.7l-1.8-2.9c0.9,0.1,1.6-0.6,1.7-1.5v-0.2c0-1.6-1.1-2-2.9-2h-2.6v6.7h1.5V87.7 M585.8,87.2c0-4-3.1-6.3-6.5-6.3s-6.5,2.3-6.5,6.3s3.1,6.3,6.5,6.3S585.8,91.2,585.8,87.2 M583.9,87.2c0.1,2.5-1.9,4.7-4.4,4.8h-0.2c-2.6,0.1-4.9-2-5-4.6c-0.1-2.6,2-4.9,4.6-5c2.6-0.1,4.9,2,5,4.6C583.9,87.1,583.9,87.1,583.9,87.2z"/>
+            <path fill="#FFFFFF" d="M347.5,20.4v70.9h20V20.4H347.5z M190,20.3v71h20.2V36.2l15.7,0.1c5.2,0,8.8,1.3,11.2,3.9c3.2,3.4,4.4,8.8,4.4,18.8v32.4h19.6V52.1c0-28-17.8-31.8-35.3-31.8C226,20.3,190,20.3,190,20.3z M379.8,20.4v70.9h32.5c17.3,0,23-2.9,29-9.3c4.3-4.5,7.1-14.5,7.1-25.4c0-10-2.3-18.9-6.5-24.4c-7.3-9.9-18-11.8-34-11.8C407.8,20.4,379.8,20.4,379.8,20.4z M399.6,35.8h8.6c12.5,0,20.6,5.6,20.6,20.1s-8.1,20.2-20.6,20.2h-8.6V35.8z M318.7,20.4l-16.7,56.2l-16-56.2h-21.6l22.8,70.9H316l23.1-70.9C339.1,20.4,318.7,20.4,318.7,20.4z M457.7,91.4h20V20.4h-20V91.4z M513.9,20.4l-27.9,70.9h19.7l4.4-12.6h33.1l4.2,12.5h21.5l-28.2-70.8H513.9z M526.8,33.4L539,66.5h-24.6C514.3,66.5,526.8,33.4,526.8,33.4z"/>
+            <path fill="#76B900" d="M60.9,32.2v-9.7c1-0.1,1.9-0.1,2.9-0.1c26.7-0.8,44.2,23,44.2,23S89.1,71.5,68.8,71.5c-2.7,0-5.3-0.4-7.9-1.3V40.7c10.4,1.3,12.5,5.8,18.7,16.2l13.9-11.7c0,0-10.2-13.3-27.2-13.3C64.5,31.9,62.7,32,60.9,32.2 M60.9,0v14.5l2.9-0.2c37.1-1.3,61.3,30.4,61.3,30.4S97.3,78.6,68.4,78.6c-2.5,0-5-0.2-7.5-0.7v9c2,0.2,4.1,0.4,6.2,0.4c26.9,0,46.4-13.8,65.3-30c3.1,2.5,15.9,8.6,18.6,11.2c-17.9,15-59.7,27.1-83.4,27.1c-2.3,0-4.4-0.1-6.6-0.4V108h102.3V0C163.3,0,60.9,0,60.9,0z M60.9,70.3v7.7C36,73.5,29.1,47.6,29.1,47.6s12-13.2,31.8-15.4v8.4h-0.1c-10.4-1.3-18.6,8.5-18.6,8.5S46.9,65.5,60.9,70.3 M16.7,46.5c0,0,14.7-21.8,44.2-24v-7.9C28.2,17.2,0,44.8,0,44.8s16,46.3,60.9,50.5v-8.4C27.9,82.8,16.7,46.5,16.7,46.5z"/>
+          </svg>
+          <span>SkillSpector</span>
+        </h1>
+        <p class="hero-subtitle">
+          Scan AI agent skill archives (<code>.zip</code>) and manifests (<code>SKILL.md</code> / <code>.md</code>) before installation. Read the <a href="https://docs.nvidia.com/skills/scanning-agent-skills" target="_blank" rel="noopener noreferrer">Official NVIDIA SkillSpector Documentation</a> for full CLI and policy guides.
+        </p>
+      </div>
+
+      <div id="staticNoticeBanner" class="notice-banner" role="note">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <span>Static scan only. LLM-based semantic checks are off. For private skills, run locally via Docker instead of uploading here.</span>
       </div>
 
       <input type="file" id="fileInput" accept=".zip,.md" hidden>
 
-      <label for="fileInput" id="dropzone" class="dropzone" tabindex="0" aria-label="Drop a .zip archive or .md skill file here, or press Enter to browse">
+      <label for="fileInput" id="dropzone" class="dropzone" tabindex="0" aria-label="Drop a .zip archive or .md skill file here, or press Enter or Space to browse">
         <div class="dropzone-icon" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -1631,250 +1175,141 @@
           <pre id="rawJsonOutput" class="raw-json-pre"></pre>
         </details>
       </section>
-    </main>
+    </section>
 
-    <!-- =====================================================
-         SECTION 2: SEPARATED NVIDIA-DOCS DOCUMENTATION VIEW
-         ===================================================== -->
-    <div id="docsView" class="docs-shell hidden">
-      <aside id="leftSidebar" class="sidebar-left" aria-label="Documentation navigation">
-        <div class="sidebar-group">
-          <p class="sidebar-heading">Overview</p>
-          <ul class="sidebar-list">
-            <li><button type="button" id="sidebarBackToScanner" class="sidebar-link">← Back to Skill Scanner</button></li>
-          </ul>
+    <!-- ABOUT VIEW (ONE SCROLLABLE PAGE, NO SIDEBAR, NO TOC) -->
+    <section id="aboutView" class="view-container hidden" aria-label="About SkillSpector Web">
+      <div class="about-section">
+        <h1>About SkillSpector Web</h1>
+        <p>
+          <strong>SkillSpector Web</strong> is a lightweight, local-first wrapper built by <a href="https://ijas.vercel.app" target="_blank" rel="noopener noreferrer">Ijas</a> around <a href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener noreferrer">NVIDIA SkillSpector</a> (Apache-2.0) to make pre-install security scanning of AI agent skill archives (<code>.zip</code>) and manifests (<code>SKILL.md</code> / <code>.md</code>) quick and accessible from a browser.
+        </p>
+        <p>
+          All LangGraph analysis, AST/taint inspection, YARA matching, and risk scoring are executed in-process by NVIDIA SkillSpector. Uploaded files are streamed into ephemeral temporary directories and deleted immediately after scanning.
+        </p>
+      </div>
+
+      <div class="about-section">
+        <h2>What SkillSpector Checks</h2>
+        <div class="checks-grid">
+          <div class="info-card">
+            <h3 class="info-card-title">Prompt Injection <span class="info-tag">P1–P9</span></h3>
+            <p>Instruction overrides, hidden HTML comments, invisible/bidi Unicode characters, whitespace padding, and anti-refusal rules.</p>
+          </div>
+          <div class="info-card">
+            <h3 class="info-card-title">Data Exfiltration <span class="info-tag">E1–E5</span></h3>
+            <p>Outbound HTTP/cloud uploads, environment variable harvesting (<code>env | grep</code>), directory snooping, and context leaks.</p>
+          </div>
+          <div class="info-card">
+            <h3 class="info-card-title">Privilege Escalation <span class="info-tag">PE1–PE5</span></h3>
+            <p>Wildcard permission grants (<code>*</code>), <code>sudo</code>/root invocation, credential/keyring access, and privileged container mounts.</p>
+          </div>
+          <div class="info-card">
+            <h3 class="info-card-title">Supply Chain <span class="info-tag">SC1–SC10</span></h3>
+            <p>Remote download-and-execute (<code>curl | bash</code>), obfuscation, unpinned or redirected registries, and concealed artifacts.</p>
+          </div>
+          <div class="info-card">
+            <h3 class="info-card-title">Behavioral AST &amp; Taint <span class="info-tag">AST / TT</span></h3>
+            <p>Python/JS AST checks for <code>exec</code>, <code>eval</code>, <code>subprocess</code>, insecure deserializers, and source-to-sink taint flows.</p>
+          </div>
+          <div class="info-card">
+            <h3 class="info-card-title">YARA &amp; MCP Hygiene <span class="info-tag">YR / LP / TP</span></h3>
+            <p>YARA signatures for malware/webshells/miners, MCP rug-pull unpinned <code>npx</code> commands, agent snooping, and metadata SSRF.</p>
+          </div>
         </div>
+      </div>
 
-        <div class="sidebar-group">
-          <p class="sidebar-heading">Documentation</p>
-          <ul class="sidebar-list">
-            <li><a class="sidebar-link is-active" href="#doc-overview">Scan Agent Skills Before Installation</a></li>
-            <li><a class="sidebar-link" href="#doc-what-it-checks">What SkillSpector Checks</a></li>
-            <li><a class="sidebar-link" href="#doc-architecture">Architecture &amp; Isolation</a></li>
-            <li><a class="sidebar-link" href="#doc-triage-policy">Risk Score &amp; Triage Policy</a></li>
-            <li><a class="sidebar-link" href="#doc-sample-results">Sample Scan Results</a></li>
-            <li><a class="sidebar-link" href="#doc-local-usage">Run Locally &amp; API Reference</a></li>
-            <li><a class="sidebar-link" href="#doc-credits">Credits &amp; Official Docs</a></li>
-          </ul>
+      <div class="about-section">
+        <h2>How Scoring Works</h2>
+        <p>
+          SkillSpector computes a normalized <code>0–100</code> score from deduplicated finding severities, confidence scores, and executable-script multipliers:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Score</th>
+                <th>Severity</th>
+                <th>Recommendation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>0 – 20</code></td>
+                <td><span class="badge sev-LOW">LOW</span></td>
+                <td><code>SAFE</code> (or <code>CAUTION</code> on partial coverage)</td>
+              </tr>
+              <tr>
+                <td><code>21 – 50</code></td>
+                <td><span class="badge sev-MEDIUM">MEDIUM</span></td>
+                <td><code>CAUTION</code> — inspect flagged files before installing</td>
+              </tr>
+              <tr>
+                <td><code>51 – 80</code></td>
+                <td><span class="badge sev-HIGH">HIGH</span></td>
+                <td><code>DO NOT INSTALL</code> — significant risk indicators</td>
+              </tr>
+              <tr>
+                <td><code>81 – 100</code></td>
+                <td><span class="badge sev-CRITICAL">CRITICAL</span></td>
+                <td><code>DO NOT INSTALL</code> — high-confidence malicious or critical risk</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
+      </div>
 
-        <div class="sidebar-group">
-          <p class="sidebar-heading">NVIDIA Official Docs</p>
-          <ul class="sidebar-list">
-            <li><a class="sidebar-link" href="https://docs.nvidia.com/skills/agent-skill-trust-pipeline" target="_blank" rel="noopener noreferrer">A Trust Pipeline for Agent Skills ↗</a></li>
-            <li><a class="sidebar-link" href="https://docs.nvidia.com/skills/scanning-agent-skills" target="_blank" rel="noopener noreferrer">Scan Agent Skills &amp; Plugins ↗</a></li>
-            <li><a class="sidebar-link" href="https://docs.nvidia.com/skills/evaluating-agent-skills" target="_blank" rel="noopener noreferrer">Evaluate Agent Skills ↗</a></li>
-            <li><a class="sidebar-link" href="https://docs.nvidia.com/skills/signing-agent-skills" target="_blank" rel="noopener noreferrer">Verify Signed Agent Skills ↗</a></li>
-            <li><a class="sidebar-link" href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener noreferrer">NVIDIA/skillspector ↗</a></li>
-            <li><a class="sidebar-link" href="https://github.com/NVIDIA/skills" target="_blank" rel="noopener noreferrer">NVIDIA/skills Catalog ↗</a></li>
-          </ul>
+      <div class="about-section">
+        <h2>Sample Results</h2>
+        <div class="sample-gallery">
+          <figure class="sample-figure">
+            <img src="/static/assets/scan-overview-critical.png" alt="Critical risk 100/100 scan overview" loading="lazy">
+            <figcaption><strong>Critical Overview (100/100):</strong> <code>DO NOT INSTALL</code> verdict with severity filters.</figcaption>
+          </figure>
+          <figure class="sample-figure">
+            <img src="/static/assets/finding-prompt-injection.png" alt="Prompt Injection P2 finding card" loading="lazy">
+            <figcaption><strong>Prompt Injection (P2):</strong> Hidden HTML comment instructions with line location.</figcaption>
+          </figure>
+          <figure class="sample-figure">
+            <img src="/static/assets/finding-data-exfiltration.png" alt="Data Exfiltration E2 finding card" loading="lazy">
+            <figcaption><strong>Data Exfiltration (E2):</strong> Environment variable harvesting command flagged.</figcaption>
+          </figure>
+          <figure class="sample-figure">
+            <img src="/static/assets/scan-low-risk.png" alt="Low risk 12/100 scan result" loading="lazy">
+            <figcaption><strong>Low-Risk Scan (12/100):</strong> Unpinned <code>npx</code> warning (<code>RP1</code>).</figcaption>
+          </figure>
         </div>
-      </aside>
+      </div>
 
-      <main class="doc-main">
-        <section id="doc-overview" class="doc-section first-section">
-          <p class="section-kicker">Documentation</p>
-          <h1 class="doc-title">Scan Agent Skills and Plugins Before Installation</h1>
-
-          <div class="doc-action-bar">
-            <button type="button" id="docsOpenScannerBtn" class="doc-action-btn">
-              <span>Open Interactive Scanner</span>
-            </button>
-            <span class="doc-action-sep">|</span>
-            <a href="https://docs.nvidia.com/skills/scanning-agent-skills" target="_blank" rel="noopener noreferrer">Original NVIDIA Docs</a>
-            <span class="doc-action-sep">|</span>
-            <a href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener noreferrer">NVIDIA/skillspector</a>
-          </div>
-
-          <p>
-            Agent skills can look harmless while still containing risky instructions, hidden metadata, overbroad permissions, or executable code that does more than the description says. <a href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener noreferrer">SkillSpector</a> is NVIDIA's open-source security scanner for AI agent skills that helps answer: <strong>should this skill be installed?</strong>
-          </p>
-          <p>
-            This web app (hosted at <a href="https://skillspector-web.onrender.com" target="_blank" rel="noopener noreferrer">skillspector-web.onrender.com</a>) is a lightweight, local-first browser wrapper built by <a href="https://ijas.vercel.app" target="_blank" rel="noopener noreferrer">Ijas</a> purely to make NVIDIA SkillSpector easier to use—originally built for personal testing and open-sourced at <a href="https://github.com/Muhammedijas981/skillspector-web" target="_blank" rel="noopener noreferrer">Muhammedijas981/skillspector-web</a>. Full credit for the scanner engine goes to the NVIDIA SkillSpector team.
-          </p>
-        </section>
-
-        <section id="doc-what-it-checks" class="doc-section">
-          <h2>What SkillSpector Checks</h2>
-          <p>
-            In offline static mode (<code>use_llm=false</code>), SkillSpector runs its deterministic analyzer pipeline in parallel across every component in your uploaded <code>.zip</code> archive or <code>SKILL.md</code> file:
-          </p>
-          <div class="doc-grid">
-            <div class="doc-card">
-              <h3 class="doc-card-title">Prompt Injection <span class="doc-card-tag">P1–P9</span></h3>
-              <p>Instruction overrides, hidden HTML comments, zero-width or bidirectional Unicode text, whitespace padding, and jailbreak/anti-refusal directives.</p>
-            </div>
-            <div class="doc-card">
-              <h3 class="doc-card-title">Data Exfiltration <span class="doc-card-tag">E1–E5</span></h3>
-              <p>Outbound HTTP/cloud uploads, environment variable harvesting (<code>env | grep</code>), sensitive file reconnaissance, and context leaks.</p>
-            </div>
-            <div class="doc-card">
-              <h3 class="doc-card-title">Privilege Escalation <span class="doc-card-tag">PE1–PE5</span></h3>
-              <p>Wildcard permission grants (<code>*</code>), <code>sudo</code>/root elevation, credential &amp; keyring access, and privileged container mounts.</p>
-            </div>
-            <div class="doc-card">
-              <h3 class="doc-card-title">Supply Chain <span class="doc-card-tag">SC1–SC10</span></h3>
-              <p>Remote download-and-execute (<code>curl | bash</code>), base64/XOR obfuscation, unpinned or redirected package registries, and concealed artifacts.</p>
-            </div>
-            <div class="doc-card">
-              <h3 class="doc-card-title">Behavioral AST &amp; Taint <span class="doc-card-tag">AST / TT</span></h3>
-              <p>Python/JS AST checks for <code>exec</code>, <code>eval</code>, <code>subprocess</code>, insecure deserialization, and source-to-sink credential taint flows.</p>
-            </div>
-            <div class="doc-card">
-              <h3 class="doc-card-title">YARA &amp; MCP Hygiene <span class="doc-card-tag">YR / LP / TP</span></h3>
-              <p>YARA signatures for malware/webshells/miners, MCP rug-pull unpinned <code>npx</code> commands, agent snooping (<code>AS1–AS3</code>), and SSRF metadata probes.</p>
-            </div>
-          </div>
-        </section>
-
-        <section id="doc-architecture" class="doc-section">
-          <h2>Architecture &amp; Isolation</h2>
-          <p>
-            The FastAPI backend (<code>app.py</code>) invokes SkillSpector's LangGraph workflow directly in Python via <code>from skillspector import graph</code> rather than spawning a CLI subprocess:
-          </p>
-          <ol>
-            <li><strong>Upload validation:</strong> Filenames are sanitized with <code>os.path.basename</code> and restricted to <code>.zip</code> or <code>.md</code> (up to <code>100 MiB</code>).</li>
-            <li><strong>Ephemeral isolation:</strong> Each upload is streamed into a fresh <code>tempfile.TemporaryDirectory()</code> and processed off the event loop via <code>run_in_threadpool</code>.</li>
-            <li><strong>LangGraph execution:</strong> SkillSpector's <code>resolve_input</code> (zip-slip &amp; symlink safe), <code>build_context</code>, parallel analyzer nodes, <code>finalize_inspection_ledger</code>, and <code>report</code> nodes produce a sanitized JSON verdict.</li>
-            <li><strong>Automatic cleanup:</strong> <code>TempDirTracker</code> and <code>cleanup_result()</code> remove extracted directories and AST caches in a <code>finally</code> block after every scan; the container runs as non-root user <code>scanner</code> (UID <code>1000</code>).</li>
-            <li><strong>XSS-safe rendering:</strong> All filenames, matched snippets, and JSON fields are rendered strictly via DOM <code>textContent</code>.</li>
-          </ol>
-        </section>
-
-        <section id="doc-triage-policy" class="doc-section">
-          <h2>Risk Score &amp; Triage Policy</h2>
-          <p>
-            SkillSpector computes a normalized <code>0–100</code> score from deduplicated finding severities, confidence weights, and executable-script multipliers:
-          </p>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Score Range</th>
-                  <th>Severity</th>
-                  <th>Recommendation</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>0 – 20</code></td>
-                  <td><span class="badge sev-LOW">LOW</span></td>
-                  <td><code>SAFE</code> / <code>CAUTION</code></td>
-                  <td>Safe to install (verify any minor warnings like unpinned dependencies).</td>
-                </tr>
-                <tr>
-                  <td><code>21 – 50</code></td>
-                  <td><span class="badge sev-MEDIUM">MEDIUM</span></td>
-                  <td><code>CAUTION</code></td>
-                  <td>Review flagged files and permissions manually before installing.</td>
-                </tr>
-                <tr>
-                  <td><code>51 – 80</code></td>
-                  <td><span class="badge sev-HIGH">HIGH</span></td>
-                  <td><code>DO NOT INSTALL</code></td>
-                  <td>Significant risk indicators found; block unless verified benign.</td>
-                </tr>
-                <tr>
-                  <td><code>81 – 100</code></td>
-                  <td><span class="badge sev-CRITICAL">CRITICAL</span></td>
-                  <td><code>DO NOT INSTALL</code></td>
-                  <td>High-confidence malicious or severe security risk detected.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section id="doc-sample-results" class="doc-section">
-          <h2>Sample Scan Results</h2>
-          <p>
-            Example outputs captured from running SkillSpector Web on synthetic vulnerable and low-risk skill manifests:
-          </p>
-          <div class="sample-gallery">
-            <figure class="sample-figure">
-              <img src="/static/assets/scan-overview-critical.png" alt="Critical risk 100/100 scan overview showing YARA and static findings" loading="lazy">
-              <figcaption><strong>Critical Risk Overview (100/100):</strong> High/Critical risk verdict with <code>DO NOT INSTALL</code> recommendation and severity filter controls.</figcaption>
-            </figure>
-            <figure class="sample-figure">
-              <img src="/static/assets/finding-prompt-injection.png" alt="Prompt Injection P2 finding card with highlighted snippet and remediation" loading="lazy">
-              <figcaption><strong>Prompt Injection (P2):</strong> Hidden HTML comment instructions flagged with exact line location, matched snippet, and remediation.</figcaption>
-            </figure>
-            <figure class="sample-figure">
-              <img src="/static/assets/finding-data-exfiltration.png" alt="Data Exfiltration E2 finding card for environment variable harvesting" loading="lazy">
-              <figcaption><strong>Data Exfiltration (E2):</strong> Environment variable harvesting command flagged with remediation advice.</figcaption>
-            </figure>
-            <figure class="sample-figure">
-              <img src="/static/assets/scan-low-risk.png" alt="Low risk 12/100 scan result showing RP1 MCP rug pull warning" loading="lazy">
-              <figcaption><strong>Low-Risk Scan (12/100):</strong> Minor dependency pinning warning (<code>RP1 MCP Rug Pull</code>) on a standard <code>SKILL.md</code>.</figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <section id="doc-local-usage" class="doc-section">
-          <h2>Run Locally &amp; API Reference</h2>
-          <p>Clone <a href="https://github.com/Muhammedijas981/skillspector-web" target="_blank" rel="noopener noreferrer">github.com/Muhammedijas981/skillspector-web</a> and run locally with Docker or Python 3.12:</p>
-
-          <div class="code-block">
-            <div class="code-block-head"><span>Docker (Recommended)</span></div>
-            <pre>git clone https://github.com/Muhammedijas981/skillspector-web.git
-cd skillspector-web
-docker build -t skillspector-web .
-docker run --rm -p 8000:8000 skillspector-web</pre>
-          </div>
-
-          <div class="code-block">
-            <div class="code-block-head"><span>Python 3.12 Virtual Environment</span></div>
-            <pre>python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install fastapi uvicorn python-multipart "git+https://github.com/NVIDIA/skillspector.git"
-.\.venv\Scripts\uvicorn.exe app:app --host 127.0.0.1 --port 8000</pre>
-          </div>
-
-          <h3>API Endpoint (<code>POST /api/scan</code>)</h3>
-          <p>Accepts <code>multipart/form-data</code> with <code>file</code> (<code>.zip</code> or <code>.md</code>) and optional <code>use_llm</code> (defaults to <code>false</code>), returning JSON with <code>filename</code>, <code>risk_score</code>, <code>risk_severity</code>, <code>findings</code>, and <code>raw_report</code>.</p>
-          <div class="code-block">
-            <div class="code-block-head"><span>cURL Example</span></div>
-            <pre>curl -X POST -F "file=@SKILL.md" -F "use_llm=false" https://skillspector-web.onrender.com/api/scan</pre>
-          </div>
-        </section>
-
-        <section id="doc-credits" class="doc-section">
-          <h2>Credits &amp; Official NVIDIA Documentation</h2>
-          <p>
-            All detection rules, LangGraph orchestration, YARA signatures, and risk scoring belong entirely to <strong>NVIDIA Corporation and the NVIDIA SkillSpector team</strong> (<a href="https://github.com/NVIDIA/skillspector/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0 License</a>).
-          </p>
-          <ul>
-            <li><strong>Original NVIDIA Documentation:</strong> <a href="https://docs.nvidia.com/skills/scanning-agent-skills" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/skills/scanning-agent-skills</a></li>
-            <li><strong>Official SkillSpector Repository:</strong> <a href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener noreferrer">https://github.com/NVIDIA/skillspector</a></li>
-            <li><strong>Official NVIDIA Verified Skills Catalog:</strong> <a href="https://github.com/NVIDIA/skills" target="_blank" rel="noopener noreferrer">https://github.com/NVIDIA/skills</a></li>
-            <li><strong>Web Wrapper Repository:</strong> <a href="https://github.com/Muhammedijas981/skillspector-web" target="_blank" rel="noopener noreferrer">https://github.com/Muhammedijas981/skillspector-web</a></li>
-            <li><strong>Built by Ijas:</strong> <a href="https://ijas.vercel.app" target="_blank" rel="noopener noreferrer">https://ijas.vercel.app</a></li>
-          </ul>
-        </section>
-      </main>
-
-      <aside class="toc-right" aria-label="On this page">
-        <p class="toc-title">On this page</p>
-        <ul class="toc-list">
-          <li><a class="toc-link is-active" href="#doc-overview">Overview &amp; Purpose</a></li>
-          <li><a class="toc-link" href="#doc-what-it-checks">What SkillSpector Checks</a></li>
-          <li><a class="toc-link" href="#doc-architecture">Architecture &amp; Isolation</a></li>
-          <li><a class="toc-link" href="#doc-triage-policy">Risk Score &amp; Triage Policy</a></li>
-          <li><a class="toc-link" href="#doc-sample-results">Sample Scan Results</a></li>
-          <li><a class="toc-link" href="#doc-local-usage">Run Locally &amp; API</a></li>
-          <li><a class="toc-link" href="#doc-credits">Credits &amp; Official Docs</a></li>
+      <div class="about-section">
+        <h2>Credits &amp; NVIDIA Links</h2>
+        <ul>
+          <li><strong>Official NVIDIA Scanning Guide:</strong> <a href="https://docs.nvidia.com/skills/scanning-agent-skills" target="_blank" rel="noopener noreferrer">docs.nvidia.com/skills/scanning-agent-skills</a></li>
+          <li><strong>NVIDIA SkillSpector Repository (Apache-2.0):</strong> <a href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener noreferrer">github.com/NVIDIA/skillspector</a></li>
+          <li><strong>NVIDIA Verified Skills Catalog:</strong> <a href="https://github.com/NVIDIA/skills" target="_blank" rel="noopener noreferrer">github.com/NVIDIA/skills</a></li>
+          <li><strong>SkillSpector Web Wrapper:</strong> <a href="https://github.com/Muhammedijas981/skillspector-web" target="_blank" rel="noopener noreferrer">github.com/Muhammedijas981/skillspector-web</a></li>
+          <li><strong>Maintainer:</strong> <a href="https://ijas.vercel.app" target="_blank" rel="noopener noreferrer">Ijas (ijas.vercel.app)</a></li>
         </ul>
-      </aside>
-    </div>
-  </div>
+      </div>
 
-  <!-- Persistent Footer on Bottom of Main Screen & Docs Screen -->
+      <div class="about-section">
+        <h2>Limitations</h2>
+        <ul>
+          <li><strong>Static checks only:</strong> Hosted scans run with <code>use_llm=false</code>; semantic intent comparison requires running SkillSpector locally with an LLM provider.</li>
+          <li><strong>Upload limits:</strong> Uploads are capped at <code>100 MiB</code>; <code>.zip</code> archives are limited to <code>2000</code> entries, <code>500 MiB</code> uncompressed, and <code>100:1</code> compression ratio.</li>
+          <li><strong>Rate &amp; concurrency limits:</strong> Public endpoint enforces <code>5</code> scans/minute per IP, max <code>2</code> concurrent scans, and a <code>120s</code> scan timeout.</li>
+          <li><strong>Private skills:</strong> Do not upload proprietary or secret-bearing skills to the hosted demo; run the Docker container locally with <code>--network none</code> instead.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
   <footer class="site-footer">
     <div class="site-footer-inner">
       <div class="footer-brand">
         <span>Built by <a href="https://ijas.vercel.app" target="_blank" rel="noopener noreferrer">Ijas</a></span>
         <span>·</span>
-        <a class="footer-icon-link" href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener noreferrer" aria-label="NVIDIA SkillSpector">
+        <a class="footer-engine-link" href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener noreferrer" aria-label="NVIDIA SkillSpector Engine">
           <svg class="nvidia-logo-svg" style="height:13px;" viewBox="0 0 585.8 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path fill="#FFFFFF" d="M578.2,86.6V85h1c0.5,0,1.3,0.1,1.3,0.7s-0.4,0.9-1.1,0.9H578.2 M578.2,87.7h0.7l1.6,2.8h1.7l-1.8-2.9c0.9,0.1,1.6-0.6,1.7-1.5v-0.2c0-1.6-1.1-2-2.9-2h-2.6v6.7h1.5V87.7 M585.8,87.2c0-4-3.1-6.3-6.5-6.3s-6.5,2.3-6.5,6.3s3.1,6.3,6.5,6.3S585.8,91.2,585.8,87.2 M583.9,87.2c0.1,2.5-1.9,4.7-4.4,4.8h-0.2c-2.6,0.1-4.9-2-5-4.6c-0.1-2.6,2-4.9,4.6-5c2.6-0.1,4.9,2,5,4.6C583.9,87.1,583.9,87.1,583.9,87.2z"/>
             <path fill="#FFFFFF" d="M347.5,20.4v70.9h20V20.4H347.5z M190,20.3v71h20.2V36.2l15.7,0.1c5.2,0,8.8,1.3,11.2,3.9c3.2,3.4,4.4,8.8,4.4,18.8v32.4h19.6V52.1c0-28-17.8-31.8-35.3-31.8C226,20.3,190,20.3,190,20.3z M379.8,20.4v70.9h32.5c17.3,0,23-2.9,29-9.3c4.3-4.5,7.1-14.5,7.1-25.4c0-10-2.3-18.9-6.5-24.4c-7.3-9.9-18-11.8-34-11.8C407.8,20.4,379.8,20.4,379.8,20.4z M399.6,35.8h8.6c12.5,0,20.6,5.6,20.6,20.1s-8.1,20.2-20.6,20.2h-8.6V35.8z M318.7,20.4l-16.7,56.2l-16-56.2h-21.6l22.8,70.9H316l23.1-70.9C339.1,20.4,318.7,20.4,318.7,20.4z M457.7,91.4h20V20.4h-20V91.4z M513.9,20.4l-27.9,70.9h19.7l4.4-12.6h33.1l4.2,12.5h21.5l-28.2-70.8H513.9z M526.8,33.4L539,66.5h-24.6C514.3,66.5,526.8,33.4,526.8,33.4z"/>
@@ -1883,7 +1318,7 @@ docker run --rm -p 8000:8000 skillspector-web</pre>
           <span>SkillSpector Engine</span>
         </a>
       </div>
-      <div class="footer-links">
+      <div>
         <a href="https://docs.nvidia.com/skills/scanning-agent-skills" target="_blank" rel="noopener noreferrer">Read Official NVIDIA Docs</a>
       </div>
     </div>
@@ -1894,16 +1329,10 @@ docker run --rm -p 8000:8000 skillspector-web</pre>
       "use strict";
 
       const scannerView = document.getElementById("scannerView");
-      const docsView = document.getElementById("docsView");
+      const aboutView = document.getElementById("aboutView");
       const tabScanner = document.getElementById("tabScanner");
-      const tabDocs = document.getElementById("tabDocs");
+      const tabAbout = document.getElementById("tabAbout");
       const brandLink = document.getElementById("brandLink");
-      const docsOpenScannerBtn = document.getElementById("docsOpenScannerBtn");
-      const sidebarBackToScanner = document.getElementById("sidebarBackToScanner");
-      const mobileNavBtn = document.getElementById("mobileNavBtn");
-      const leftSidebar = document.getElementById("leftSidebar");
-      const quickSearchInput = document.getElementById("quickSearchInput");
-      const searchDropdown = document.getElementById("searchDropdown");
 
       const dropzone = document.getElementById("dropzone");
       const fileInput = document.getElementById("fileInput");
@@ -1926,20 +1355,6 @@ docker run --rm -p 8000:8000 skillspector-web</pre>
       const rawJsonOutput = document.getElementById("rawJsonOutput");
       const copyJsonBtn = document.getElementById("copyJsonBtn");
 
-      const tocLinks = Array.from(document.querySelectorAll(".toc-link"));
-      const sidebarDocLinks = Array.from(document.querySelectorAll("#leftSidebar a.sidebar-link[href^='#doc-']"));
-
-      const SEARCH_INDEX = [
-        { label: "Interactive Skill Scanner", view: "scanner", target: null, tag: "Tool" },
-        { label: "Overview & Purpose", view: "docs", target: "doc-overview", tag: "Docs" },
-        { label: "What SkillSpector Checks (P1, E1, PE1, SC, AST, YARA)", view: "docs", target: "doc-what-it-checks", tag: "Docs" },
-        { label: "Architecture & Isolation", view: "docs", target: "doc-architecture", tag: "Docs" },
-        { label: "Risk Score & Triage Policy", view: "docs", target: "doc-triage-policy", tag: "Docs" },
-        { label: "Sample Scan Results & Screenshots", view: "docs", target: "doc-sample-results", tag: "Docs" },
-        { label: "Run Locally & API Reference", view: "docs", target: "doc-local-usage", tag: "Docs" },
-        { label: "Credits & Official NVIDIA Docs", view: "docs", target: "doc-credits", tag: "Docs" }
-      ];
-
       const SEVERITY_ORDER = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
       const SEVERITY_COLORS = {
         LOW: "#3fb950",
@@ -1955,134 +1370,27 @@ docker run --rm -p 8000:8000 skillspector-web</pre>
       let activeFilter = "ALL";
       let latestRawJsonText = "";
 
-      function setActiveView(viewName, targetId) {
-        const isDocs = viewName === "docs";
-        scannerView.classList.toggle("hidden", isDocs);
-        docsView.classList.toggle("hidden", !isDocs);
-        mobileNavBtn.classList.toggle("hidden", !isDocs);
-
-        tabScanner.classList.toggle("is-active", !isDocs);
-        tabScanner.setAttribute("aria-pressed", !isDocs ? "true" : "false");
-        tabDocs.classList.toggle("is-active", isDocs);
-        tabDocs.setAttribute("aria-pressed", isDocs ? "true" : "false");
-
-        leftSidebar.classList.remove("is-open");
-        mobileNavBtn.setAttribute("aria-expanded", "false");
-
-        if (isDocs && targetId) {
-          const el = document.getElementById(targetId);
-          if (el) {
-            el.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
-        } else {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }
+      function setActiveView(viewName) {
+        const isAbout = viewName === "about";
+        scannerView.classList.toggle("hidden", isAbout);
+        aboutView.classList.toggle("hidden", !isAbout);
+        tabScanner.classList.toggle("is-active", !isAbout);
+        tabScanner.setAttribute("aria-pressed", !isAbout ? "true" : "false");
+        tabAbout.classList.toggle("is-active", isAbout);
+        tabAbout.setAttribute("aria-pressed", isAbout ? "true" : "false");
+        window.scrollTo({ top: 0 });
       }
 
       tabScanner.addEventListener("click", function () {
         setActiveView("scanner");
       });
+      tabAbout.addEventListener("click", function () {
+        setActiveView("about");
+      });
       brandLink.addEventListener("click", function (event) {
         event.preventDefault();
         setActiveView("scanner");
       });
-      sidebarBackToScanner.addEventListener("click", function () {
-        setActiveView("scanner");
-      });
-      docsOpenScannerBtn.addEventListener("click", function () {
-        setActiveView("scanner");
-      });
-
-      tabDocs.addEventListener("click", function () {
-        setActiveView("docs", "doc-overview");
-      });
-
-      mobileNavBtn.addEventListener("click", function () {
-        const isOpen = leftSidebar.classList.toggle("is-open");
-        mobileNavBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-      });
-
-      for (const link of sidebarDocLinks) {
-        link.addEventListener("click", function () {
-          leftSidebar.classList.remove("is-open");
-          mobileNavBtn.setAttribute("aria-expanded", "false");
-        });
-      }
-
-      if (window.location.hash && window.location.hash.startsWith("#doc-")) {
-        setActiveView("docs", window.location.hash.slice(1));
-      }
-
-      function renderSearchResults(query) {
-        const q = query.trim().toLowerCase();
-        searchDropdown.replaceChildren();
-        if (!q) {
-          searchDropdown.classList.add("hidden");
-          return;
-        }
-        const matches = SEARCH_INDEX.filter((item) => item.label.toLowerCase().includes(q));
-        if (!matches.length) {
-          const empty = document.createElement("div");
-          empty.className = "search-item";
-          empty.textContent = "No matching sections";
-          searchDropdown.appendChild(empty);
-          searchDropdown.classList.remove("hidden");
-          return;
-        }
-        for (const item of matches) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "search-item";
-          const labelSpan = document.createElement("span");
-          labelSpan.textContent = item.label;
-          const tagSpan = document.createElement("span");
-          tagSpan.className = "search-item-tag";
-          tagSpan.textContent = item.tag;
-          btn.appendChild(labelSpan);
-          btn.appendChild(tagSpan);
-          btn.addEventListener("click", function () {
-            searchDropdown.classList.add("hidden");
-            quickSearchInput.value = "";
-            setActiveView(item.view, item.target);
-          });
-          searchDropdown.appendChild(btn);
-        }
-        searchDropdown.classList.remove("hidden");
-      }
-
-      quickSearchInput.addEventListener("input", function () {
-        renderSearchResults(quickSearchInput.value);
-      });
-
-      document.addEventListener("click", function (event) {
-        if (!searchDropdown.contains(event.target) && event.target !== quickSearchInput) {
-          searchDropdown.classList.add("hidden");
-        }
-      });
-
-      const docSections = ["doc-overview", "doc-what-it-checks", "doc-architecture", "doc-triage-policy", "doc-sample-results", "doc-local-usage", "doc-credits"]
-        .map((id) => document.getElementById(id))
-        .filter(Boolean);
-
-      if ("IntersectionObserver" in window && docSections.length) {
-        const observer = new IntersectionObserver(function (entries) {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              const targetHref = "#" + entry.target.id;
-              for (const link of tocLinks) {
-                link.classList.toggle("is-active", link.getAttribute("href") === targetHref);
-              }
-              for (const link of sidebarDocLinks) {
-                link.classList.toggle("is-active", link.getAttribute("href") === targetHref);
-              }
-            }
-          }
-        }, { rootMargin: "-80px 0px -65% 0px", threshold: 0 });
-
-        for (const section of docSections) {
-          observer.observe(section);
-        }
-      }
 
       function isAllowedFileName(name) {
         const lower = (name || "").toLowerCase();
@@ -2331,7 +1639,7 @@ docker run --rm -p 8000:8000 skillspector-web</pre>
           try {
             rawPayload = JSON.parse(rawPayload);
           } catch (_) {
-            // Keep string as-is when not JSON.
+            // Keep raw string when not JSON.
           }
         }
         latestRawJsonText = typeof rawPayload === "string"
